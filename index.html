@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Birthday Triathlon Arcade — Julia</title>
+<style>
+  :root{ --bg:#0b1020; --panel:#121832; --accent:#ff4d6d; --accent2:#4dd3ff; --good:#39ff88; --warn:#ffd166; --bad:#ff6b6b; --ink:#e6e9f2; }
+  html,body{height:100%;margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,Helvetica,Arial,sans-serif;background:radial-gradient(1200px 800px at 70% -10%, #1a2250 0%, #0b1020 50%, #070b16 100%);color:var(--ink)}
+  #app{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.02));border:1px solid rgba(255,255,255,0.08);box-shadow:0 10px 30px rgba(0,0,0,.38);border-radius:18px;padding:20px}
+  h1{font-weight:800;letter-spacing:0.5px;margin:10px 0 6px}
+  .row{display:flex;gap:16px;flex-wrap:wrap}
+  .col{flex:1 1 320px}
+  .btn{background:linear-gradient(180deg,var(--accent),#ff2b59);border:none;border-radius:14px;padding:14px 18px;color:#fff;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(255,77,109,.35);transition:transform .12s ease, filter .2s ease}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.secondary{background:linear-gradient(180deg,var(--accent2),#14a5d8);box-shadow:0 6px 18px rgba(77,211,255,.35)}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.25)}
+  input, select{background:#0f1736;border:1px solid rgba(255,255,255,0.12);color:var(--ink);border-radius:12px;padding:10px 12px;font-size:14px;outline:none}
+  label{font-size:12px;opacity:.8}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.1);font-size:12px}
+  .bar{height:10px;background:rgba(255,255,255,0.12);border-radius:999px;overflow:hidden}
+  .bar>span{display:block;height:100%;background:linear-gradient(90deg,#47e6a1,#12b3ff);width:0%}
+  .hidden{display:none !important}
+  canvas.sceneCanvas{background:#061029;border-radius:16px;border:1px solid rgba(255,255,255,0.08);box-shadow:inset 0 0 60px rgba(0,0,0,.35)}
+  .title{font-size:36px}
+  .subtitle{opacity:.8}
+  .kbd{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; background:rgba(255,255,255,.08); padding:2px 6px; border-radius:6px; border:1px solid rgba(255,255,255,.12)}
+  .chip{font-size:12px;padding:8px 10px;border-radius:999px;border:1px dashed rgba(255,255,255,.25);opacity:.85}
+  .footer-note{font-size:12px;opacity:.7;margin-top:10px}
+  .scene{margin-top:16px}
+  .hud{display:flex;gap:12px;flex-wrap:wrap;margin:8px 0}
+  .hud .box{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);padding:8px 12px;border-radius:10px;font-size:13px;display:flex;align-items:center;gap:8px}
+  .avatar{width:20px;height:20px;border-radius:50%;object-fit:cover;border:1px solid rgba(255,255,255,.4)}
+  .confetti{position:fixed;inset:0;pointer-events:none;background:transparent !important;border:none !important;box-shadow:none !important}
+  @keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
+  .pulse{animation:pulse 1.2s ease-in-out infinite}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="menu" class="card">
+    <div class="row">
+      <div class="col" style="min-width:340px">
+        <div class="pill">🎂 Birthday Triathlon — 2025 Edition</div>
+        <h1 class="title">The Great <span id="uiNamePreview">Julia</span> Birthday Games</h1>
+        <p class="subtitle">Arcade-style, three-stage challenge (10–15 minutes). Finish all events to earn the Golden Birthday Medal.</p>
+        <div class="row">
+          <div class="col">
+            <label>Triathlete name</label><br />
+            <input id="inpName" placeholder="Type her name" value="Julia"/>
+          </div>
+          <div class="col">
+            <label>Birthday (YYYY-MM-DD)</label><br />
+            <input id="inpDate" placeholder="1990-08-09" value="1990-08-09"/>
+          </div>
+          <div class="col">
+            <label>Avatar image (change, optional)</label><br />
+            <input id="inpAvatar" type="file" accept="image/*" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <div class="col">
+            <label>Difficulty</label><br />
+            <select id="inpDiff">
+              <option value="normal">Normal (10–12 min)</option>
+              <option value="hard">Hard (12–15 min)</option>
+            </select>
+          </div>
+          <div class="col">
+            <label>Mode</label><br />
+            <div class="chip">Controls: <span class="kbd">←</span> <span class="kbd">→</span> <span class="kbd">↑</span> <span class="kbd">↓</span> • <span class="kbd">Space</span> • Mouse</div>
+          </div>
+        </div>
+        <div class="row" style="margin-top:16px">
+          <button class="btn" id="btnStart">Start Birthday Triathlon 🎉</button>
+          <button class="btn secondary" id="btnPractice">Practice a Random Event</button>
+        </div>
+        <p class="footer-note">Tip: Hidden cupcakes grant bonus points. Replay to beat your PB!</p>
+      </div>
+      <div class="col">
+        <div class="card pulse">
+          <h3>Events</h3>
+          <ol>
+            <li><b>🏊‍♀️ Cake Dash (Swim)</b> — dodge + collect timing game.</li>
+            <li><b>🚴 Balloon Sprint (Bike)</b> — maze & sequence puzzle.</li>
+            <li><b>🏃 Memory Lane (Run)</b> — match pairs to sprint to the finish.</li>
+          </ol>
+          <div class="bar" title="Estimated Duration"><span id="durbar" style="width:72%"></span></div>
+          <div class="footer-note">Designed for a single HTML file. No internet needed.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="game" class="hidden">
+    <div class="card">
+      <div class="hud">
+        <div class="box">Athlete: <img id="hudAvatar" class="avatar hidden" alt="avatar"/> <b id="hudName">Julia</b></div>
+        <div class="box">Birthday: <b id="hudBday">1990-08-09</b></div>
+        <div class="box">Event: <b id="hudEvent">—</b></div>
+        <div class="box">Score: <b id="hudScore">0</b></div>
+        <div class="box">Lives: <b id="hudLives">3</b></div>
+        <div class="box">Time: <b id="hudTime">0:00</b></div>
+        <div class="box">Progress: <b id="hudProgress">0%</b></div>
+      </div>
+      <div id="scene" class="scene"></div>
+      <div style="display:flex; gap:8px; margin-top:10px">
+        <button class="btn ghost" id="btnQuit">Quit</button>
+        <button class="btn secondary" id="btnPause">Pause</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti" class="confetti"></canvas>
+</div>
+
+<script>
+// ------ Core State & Utilities ------
+const state = {
+  name: 'Julia',
+  birthday: '1990-08-09',
+  diff: 'normal',
+  score: 0,
+  lives: 3,
+  timeStart: 0,
+  paused: false,
+  eventIndex: 0,
+  practice: false,
+  avatarData: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAQ8AAAEyCAYAAADky1VNAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAAFi...REDAyE5oXYfiNSpVSPdvykwRmpbDeDn+MZH0pUqFeLU7ZB5g5opRLdkViBzGaVKiP/9k=',
+};
+
+const q = s => document.querySelector(s);
+const scene = q('#scene');
+function fmtTime(ms){ const t = Math.max(0, Math.floor(ms/1000)); const m = Math.floor(t/60), s = t%60; return m+":"+String(s).padStart(2,'0'); }
+function rand(a,b){return Math.random()*(b-a)+a}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function chance(p){return Math.random()<p}
+
+// Simple Sound (WebAudio beeps)
+const AudioCtx = window.AudioContext||window.webkitAudioContext; let actx;
+function beep(freq, dur, type, vol){ try{ if(!actx && AudioCtx){ actx = new AudioCtx(); } if(!actx) return; const o = actx.createOscillator(); const g = actx.createGain(); o.type=type||'sine'; o.frequency.value=freq||440; g.gain.value=vol||0.05; o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime+(dur||0.07)); }catch(e){} }
+
+// HUD update
+function updateHUD(){
+  q('#hudName').textContent = state.name;
+  q('#hudBday').textContent = state.birthday;
+  q('#hudScore').textContent = state.score;
+  q('#hudLives').textContent = state.lives;
+  const img=q('#hudAvatar'); if(img){ if(state.avatarData){ img.src=state.avatarData; img.classList.remove('hidden'); } else { img.src=''; img.classList.add('hidden'); } }
+}
+function setEventTitle(title){ q('#hudEvent').textContent = title; }
+function setTime(ms){ q('#hudTime').textContent = fmtTime(ms); }
+function setProgress(p){ q('#hudProgress').textContent = Math.floor(p)+'%'; }
+
+// Global keyboard state
+const keys = new Set();
+window.addEventListener('keydown',e=>{ keys.add(e.key.toLowerCase()); if(e.key===' ') e.preventDefault(); if(e.key==='Enter' && q('#menu') && !q('#game').classList.contains('hidden')){} });
+window.addEventListener('keyup',e=> keys.delete(e.key.toLowerCase()));
+
+// Pause/Resume
+q('#btnPause').onclick = ()=>{ state.paused = !state.paused; q('#btnPause').textContent = state.paused? 'Resume' : 'Pause'; };
+q('#btnQuit').onclick = ()=>{ location.reload(); };
+
+// Confetti (finale)
+(function confettiSetup(){
+  const cvs = q('#confetti'), ctx = cvs.getContext('2d');
+  function resize(){ cvs.width=innerWidth; cvs.height=innerHeight; }
+  addEventListener('resize',resize); resize();
+  const parts=[]; function spawn(n){ for(let i=0;i<(n||200);i++) parts.push({x:rand(0,cvs.width),y:rand(-50, -10),v:rand(1,3),r:rand(2,5),h:rand(0,360)}); }
+  let show=false; let last=performance.now();
+  function loop(t){ requestAnimationFrame(loop); const dt=(t-last)/16; last=t; if(!show){ ctx.clearRect(0,0,cvs.width,cvs.height); return; } ctx.clearRect(0,0,cvs.width,cvs.height); for(const p of parts){ p.y+=p.v*dt; if(p.y>cvs.height+20){ p.y=rand(-60,-10); p.x=rand(0,cvs.width);} ctx.fillStyle='hsl('+p.h+',90%,60%)'; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); } }
+  requestAnimationFrame(loop);
+  window.confetti = { start(){show=true; spawn(300); setTimeout(()=>show=false,6000);} };
+})();
+
+// ------ Event 1: Cake Dash (Swim) ------
+function SwimEvent({diff, onDone}){
+  const root = document.createElement('div');
+  const title = document.createElement('h2'); title.textContent = '🏊‍♀️ Cake Dash';
+  const tips = document.createElement('div'); tips.className='footer-note'; tips.textContent='Controls: ↑/↓ or Mouse to move. Avoid turtles, collect cake buoys!';
+  const hudBar = document.createElement('div'); hudBar.className='bar'; const barSpan=document.createElement('span'); hudBar.appendChild(barSpan);
+  const canvas = document.createElement('canvas'); canvas.className='sceneCanvas'; canvas.width=1000; canvas.height=400; canvas.style.width='100%';
+  root.append(title,hudBar,canvas,tips);
+
+  const ctx = canvas.getContext('2d');
+  let last=performance.now(), time=0, done=false;
+  const duration = (diff==='hard'? 95000 : 80000);
+  const speed = (diff==='hard'? 3.2 : 2.7);
+  const hazardRate = (diff==='hard'? 0.018 : 0.012);
+  const cakeRate = (diff==='hard'? 0.012 : 0.016);
+  const distanceGoal = (duration/16)*speed*0.9; let distance=0;
+
+  const player = {x:80,y:200,r:18}; let mouseY=200; canvas.addEventListener('mousemove',e=>{ const rect=canvas.getBoundingClientRect(); mouseY = e.clientY-rect.top;});
+  const objs=[];
+  function spawn(){ if(chance(hazardRate)) objs.push({x:canvas.width+40,y:rand(40,360),r:rand(14,24),type:'haz', wob:rand(0,Math.PI*2)}); if(chance(cakeRate)) objs.push({x:canvas.width+40,y:rand(40,360),r:rand(10,14),type:'cake'}); }
+  function collide(a,b){ const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy) < (a.r+b.r); }
+  function drawBG(){ const g = ctx.createLinearGradient(0,0,0,canvas.height); g.addColorStop(0,'#04324f'); g.addColorStop(1,'#082c55'); ctx.fillStyle=g; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2; for(let y=60;y<canvas.height;y+=60){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(canvas.width,y); ctx.stroke(); } }
+  function drawPlayer(){ ctx.save(); ctx.translate(player.x,player.y); ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(0,0,player.r,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#ff4d6d'; ctx.beginPath(); ctx.arc(0,-4,player.r*0.9,Math.PI,0); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold 10px sans-serif'; ctx.textAlign='center'; var init = (state.name && state.name[0]) ? state.name[0].toUpperCase() : '★'; ctx.fillText(init,0,4); ctx.restore(); }
+  function drawObj(o){ ctx.save(); ctx.translate(o.x,o.y); if(o.type==='haz'){ const tt = time/500 + o.wob; const bob = Math.sin(tt)*3; ctx.fillStyle='#2ed27a'; ctx.beginPath(); ctx.ellipse(0,bob, o.r*1.5,o.r,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#1b9251'; ctx.beginPath(); ctx.arc(-o.r*0.8,bob, o.r*0.6,0,Math.PI*2); ctx.fill(); ctx.fillStyle='rgba(255,255,255,.2)'; ctx.beginPath(); ctx.arc(o.r*0.3,bob-2, o.r*0.3,0,Math.PI*2); ctx.fill(); } else { ctx.fillStyle='#ffe066'; ctx.beginPath(); ctx.arc(0,0,o.r,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#ff4d6d'; ctx.fillRect(-o.r*0.8,-o.r*0.5,o.r*1.6,o.r*0.6); ctx.fillStyle='#fff'; ctx.fillRect(-o.r*0.7,-o.r*0.2,o.r*1.4,o.r*0.25); ctx.fillStyle='#66e6ff'; ctx.fillRect(-2,-o.r*1.1,4,o.r*0.7); ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(0,-o.r*1.3,3,0,Math.PI*2); ctx.fill(); } ctx.restore(); }
+  function loop(t){ if(done) return; requestAnimationFrame(loop); if(state.paused) return; const dt = (t-last); last=t; time+=dt; setTime(time); spawn(); if(keys.has('arrowup')) player.y-=4; if(keys.has('arrowdown')) player.y+=4; if(Math.abs(mouseY-player.y)>1) player.y += (mouseY-player.y)*0.08; player.y = clamp(player.y, 24, canvas.height-24); for(const o of objs){ o.x -= speed*3; if(o.type==='haz'){ o.y += Math.sin((t/200)+o.wob)*0.6; } } for(let i=objs.length-1;i>=0;i--){ const o=objs[i]; if(collide(player,o)){ if(o.type==='haz'){ objs.splice(i,1); state.lives--; beep(180,0.1,'square',0.08); if(state.lives<=0){ fail(); return; } } else { objs.splice(i,1); state.score+=25; beep(880,0.06,'triangle',0.06); } } else if(o.x<-60){ objs.splice(i,1); } } distance += speed; const progress = clamp((distance/distanceGoal)*100,0,100); barSpan.style.width=progress+'%'; setProgress(progress); drawBG(); drawPlayer(); for(const o of objs) drawObj(o); if(time>duration || progress>=100){ win(); } }
+  function win(){ done=true; state.score+=200; beep(1200,0.15,'sawtooth',0.07); onDone(true, time); }
+  function fail(){ done=true; onDone(false, time); }
+  requestAnimationFrame(loop); return root;
+}
+
+// ------ Event 2: Balloon Sprint (Bike Maze) ------
+function BikeEvent({diff, onDone}){
+  const root = document.createElement('div');
+  const title = document.createElement('h2'); title.textContent = '🚴 Balloon Sprint';
+  const tips = document.createElement('div'); tips.className='footer-note'; tips.textContent='Controls: Arrow keys. Pop balloons in the sequence based on the birthday digits!';
+  const hudBar = document.createElement('div'); hudBar.className='bar'; const barSpan=document.createElement('span'); hudBar.appendChild(barSpan);
+  const canvas = document.createElement('canvas'); canvas.className='sceneCanvas'; canvas.width=900; canvas.height=420; canvas.style.width='100%'; root.append(title,hudBar,canvas,tips);
+  const ctx = canvas.getContext('2d');
+  const cell=30, cols=Math.floor(canvas.width/cell), rows=Math.floor(canvas.height/cell);
+  const grid=[]; for(let y=0;y<rows;y++){ const row=[]; for(let x=0;x<cols;x++) row.push({x,y,visited:false,w:[true,true,true,true]}); grid.push(row); }
+  function nbrs(x,y){ const n=[]; if(y>0) n.push([x,y-1,0]); if(x<cols-1) n.push([x+1,y,1]); if(y<rows-1) n.push([x,y+1,2]); if(x>0) n.push([x-1,y,3]); return n; }
+  function carve(){ const stack=[[1,1]]; grid[1][1].visited=true; while(stack.length){ const [cx,cy]=stack[stack.length-1]; let options=nbrs(cx,cy).filter(function(v){return !grid[v[1]][v[0]].visited;}); if(!options.length){ stack.pop(); continue; } const pick=options[Math.floor(Math.random()*options.length)]; const nx=pick[0], ny=pick[1], dir=pick[2]; grid[cy][cx].w[dir]=false; grid[ny][nx].w[(dir+2)%4]=false; grid[ny][nx].visited=true; stack.push([nx,ny]); } }
+  carve();
+  const difficultyFactor = (diff==='hard'? 1.35 : 1.0);
+  const timeLimit = (diff==='hard'? 150 : 130) * 1000; let time=0; let last=performance.now(); let done=false; const speed = 2.7 * difficultyFactor;
+  const player = {x:1,y:1, px:1.5*cell, py:1.5*cell};
+  const goal = {x:cols-2, y:rows-2};
+  const digits = (state.birthday.replace(/\D/g,'')) || '19900809';
+  const sequence = digits.split('').map(function(d){return Number(d)});
+  const balloons=[]; function placeBalloons(){ let seed=0; for(let i=0;i<sequence.length;i++){ const d=sequence[i]; seed=(seed*9301+49297)%233280; const rx = 2 + (seed % (cols-4)); seed=(seed*9301+49297)%233280; const ry= 2 + (seed % (rows-4)); balloons.push({x:rx, y:ry, num:d, popped:false}); } }
+  placeBalloons(); let seqIndex=0;
+  function draw(){ ctx.fillStyle='#0b1436'; ctx.fillRect(0,0,canvas.width,canvas.height); ctx.strokeStyle='rgba(255,255,255,.14)'; ctx.lineWidth=2; ctx.beginPath(); for(let y=0;y<rows;y++) for(let x=0;x<cols;x++){ const c=grid[y][x]; const cx=x*cell, cy=y*cell; if(c.w[0]){ ctx.moveTo(cx,cy); ctx.lineTo(cx+cell,cy);} if(c.w[1]){ ctx.moveTo(cx+cell,cy); ctx.lineTo(cx+cell,cy+cell);} if(c.w[2]){ ctx.moveTo(cx,cy+cell); ctx.lineTo(cx+cell,cy+cell);} if(c.w[3]){ ctx.moveTo(cx,cy); ctx.lineTo(cx,cy+cell);} } ctx.stroke(); for(const b of balloons){ if(b.popped) continue; const cx=b.x*cell+cell/2, cy=b.y*cell+cell/2; ctx.fillStyle='#ff4d6d'; ctx.beginPath(); ctx.ellipse(cx,cy,12,16,0,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold 12px sans-serif'; ctx.textAlign='center'; ctx.fillText(String(b.num), cx, cy+4); } ctx.fillStyle='#39ff88'; ctx.fillRect(goal.x*cell+8, goal.y*cell+8, cell-16, cell-16); ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(player.px, player.py, 10, 0, Math.PI*2); ctx.fill(); ctx.strokeStyle='#111'; ctx.beginPath(); ctx.arc(player.px-10, player.py+10, 6, 0, Math.PI*2); ctx.arc(player.px+10, player.py+10, 6, 0, Math.PI*2); ctx.stroke(); }
+  function canMove(x,y,dir){ const c=grid[y][x]; return !c.w[dir]; }
+  function step(dt){ let dx=0,dy=0; if(keys.has('arrowup') && canMove(player.x,player.y,0)) dy=-1; else if(keys.has('arrowdown') && canMove(player.x,player.y,2)) dy=1; else if(keys.has('arrowleft') && canMove(player.x,player.y,3)) dx=-1; else if(keys.has('arrowright') && canMove(player.x,player.y,1)) dx=1; if(dx||dy){ player.x=clamp(player.x+dx,1,cols-2); player.y=clamp(player.y+dy,1,rows-2); } const tx=player.x*cell+cell/2, ty=player.y*cell+cell/2; player.px += (tx-player.px)*0.35*dt/16*speed; player.py += (ty-player.py)*0.35*dt/16*speed; for(const b of balloons){ if(b.popped) continue; const cx=b.x*cell+cell/2, cy=b.y*cell+cell/2; const d=Math.hypot(player.px-cx, player.py-cy); if(d<18){ if(b.num===sequence[seqIndex]){ b.popped=true; seqIndex++; state.score+=30; beep(900,0.07,'triangle',0.06); } else { state.lives--; beep(160,0.12,'square',0.08); if(state.lives<=0){ fail(); return; } } } } const gx=goal.x*cell+cell/2, gy=goal.y*cell+cell/2; if(seqIndex>=sequence.length && Math.hypot(player.px-gx, player.py-gy)<16){ win(); } }
+  function loop(t){ if(done) return; requestAnimationFrame(loop); if(state.paused) return; const dt = t-last; last=t; time+=dt; setTime(time); const progress = clamp((seqIndex/sequence.length)*100,0,100); setProgress(progress); barSpan.style.width = progress+'%'; step(dt); draw(); if(time>timeLimit) fail(); }
+  function win(){ done=true; state.score+=250; beep(1200,0.15,'sawtooth',0.07); onDone(true,time); }
+  function fail(){ done=true; onDone(false,time); }
+  requestAnimationFrame(loop); return root;
+}
+
+// ------ Event 3: Memory Lane (Run) ------
+function RunEvent({diff, onDone}){
+  const root=document.createElement('div');
+  const title=document.createElement('h2'); title.textContent='🏃 Memory Lane';
+  const tips=document.createElement('div'); tips.className='footer-note'; tips.textContent='Flip cards (click/Space). Each match pushes you down the track. Clear all before time runs out!';
+  const hudBar=document.createElement('div'); hudBar.className='bar'; const barSpan=document.createElement('span'); hudBar.appendChild(barSpan);
+  const wrap=document.createElement('div'); wrap.style.display='grid'; wrap.style.gridTemplateColumns='2fr 3fr'; wrap.style.gap='14px';
+  const trackCanvas=document.createElement('canvas'); trackCanvas.className='sceneCanvas'; trackCanvas.width=480; trackCanvas.height=360; trackCanvas.style.width='100%';
+  const board=document.createElement('div'); board.style.display='grid'; board.style.gridTemplateColumns='repeat(6, 1fr)'; board.style.gap='10px';
+  wrap.append(trackCanvas, board); root.append(title,hudBar,wrap,tips);
+  const ctx=trackCanvas.getContext('2d');
+  const icons = ['🎂','🎈','🎁','⭐','🎉','🍰','🕯️','🦄','🌟','🍓','🍀','💖'];
+  if(state.avatarData){ icons.push('__IMG__','__IMG__'); }
+  const pairs = (diff==='hard'? 18 : 16);
+  const set = []; for(let i=0;i<pairs/2;i++){ const ic=icons[i%icons.length]; set.push(ic,ic); }
+  for(let i=set.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const tmp=set[i]; set[i]=set[j]; set[j]=tmp; }
+  const timeLimit=(diff==='hard'? 210: 180)*1000; let time=0, last=performance.now(), done=false;
+  let opened=[]; let cleared=0; let distance=0; const distanceGoal=pairs/2;
+  const cards=[]; set.forEach(function(ic,idx){ const d=document.createElement('button'); d.className='card'; d.style.height='76px'; d.style.fontSize='28px'; d.style.display='flex'; d.style.alignItems='center'; d.style.justifyContent='center'; d.style.cursor='pointer'; d.dataset.idx=idx; d.dataset.ic=ic; d.textContent='?'; d.onclick = function(){ openCard(d); }; board.appendChild(d); cards.push(d); });
+  function openCard(b){ if(done) return; if(b.classList.contains('open') || b.classList.contains('ok')) return; b.classList.add('open'); if(b.dataset.ic==='__IMG__' && state.avatarData){ b.textContent=''; b.style.backgroundImage='url('+state.avatarData+')'; b.style.backgroundSize='cover'; b.style.backgroundPosition='center'; b.style.color='transparent'; } else { b.textContent=b.dataset.ic; } opened.push(b); beep(780,0.06,'triangle',0.05); if(opened.length===2){ const a=opened[0], c=opened[1]; const ai=a.dataset.ic, ci=c.dataset.ic; const matched = (ai==='__IMG__' && ci==='__IMG__') || (ai===ci && ai!=='__IMG__'); if(matched){ a.classList.add('ok'); c.classList.add('ok'); cleared++; opened=[]; state.score+=40; beep(1100,0.08,'sine',0.05); distance++; } else { setTimeout(function(){ a.classList.remove('open'); c.classList.remove('open'); a.style.backgroundImage=''; c.style.backgroundImage=''; a.textContent='?'; c.textContent='?'; beep(200,0.08,'square',0.06); opened=[]; state.lives--; if(state.lives<=0) fail(); }, 450); } } }
+  window.addEventListener('keydown', function(e){ if(e.key===' '){ e.preventDefault(); var choices = cards.filter(function(c){return !c.classList.contains('open') && !c.classList.contains('ok');}); var target=choices[Math.floor(Math.random()*choices.length)]; if(target) openCard(target); }});
+  function drawTrack(){ ctx.fillStyle='#0b1436'; ctx.fillRect(0,0,trackCanvas.width,trackCanvas.height); ctx.strokeStyle='rgba(255,255,255,.12)'; ctx.lineWidth=2; for(let y=60;y<trackCanvas.height;y+=60){ ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(trackCanvas.width-40,y); ctx.stroke(); } ctx.fillStyle='#fff'; for(let i=0;i<12;i++){ ctx.fillRect(trackCanvas.width-60, i*30, 12, 15); } const x = clamp(40 + (distance/distanceGoal)*(trackCanvas.width-120), 40, trackCanvas.width-80); ctx.fillStyle='#ffd166'; ctx.beginPath(); ctx.arc(x, trackCanvas.height-80, 14, 0, Math.PI*2); ctx.fill(); ctx.fillStyle='#ff4d6d'; ctx.fillRect(x-10, trackCanvas.height-80, 20, 28); }
+  function loop(t){ if(done) return; requestAnimationFrame(loop); if(state.paused) return; const dt=t-last; last=t; time+=dt; setTime(time); const progress = clamp((distance/distanceGoal)*100,0,100); barSpan.style.width=progress+'%'; setProgress(progress); drawTrack(); if(cleared>=pairs/2) win(); if(time>timeLimit) fail(); }
+  function win(){ done=true; state.score+=300; beep(1400,0.15,'sawtooth',0.07); onDone(true,time); }
+  function fail(){ done=true; onDone(false,time); }
+  requestAnimationFrame(loop); return root;
+}
+
+// ------ Flow Control ------
+const EVENTS = [SwimEvent, BikeEvent, RunEvent];
+function showScene(el){ scene.innerHTML=''; scene.appendChild(el); }
+function startEvent(i){ state.eventIndex = i; const name = ['Cake Dash','Balloon Sprint','Memory Lane'][i]; setEventTitle(name); const ctor = EVENTS[i]; const inst = ctor({diff: state.diff, onDone: function(ok){ if(ok){ state.score += 50; } else { if(state.lives>0){ showMessage('Tough break! You can retry '+name+'. Lives left: '+state.lives, function(){ startEvent(i); }); return; } } if(i<2) startEvent(i+1); else finishGame(); }}); showScene(inst); }
+function showMessage(text, onClick){ const box=document.createElement('div'); box.className='card'; box.style.marginTop='12px'; const p=document.createElement('p'); p.textContent=text; const b=document.createElement('button'); b.className='btn'; b.textContent='Continue'; b.onclick=function(){ box.remove(); if(onClick) onClick(); }; box.append(p,b); scene.appendChild(box); }
+function finishGame(){ setEventTitle('Ceremony'); confetti.start(); const wrap=document.createElement('div'); const title=document.createElement('h2'); title.textContent='🏅 Happy Birthday, '+state.name+'!'; const sub=document.createElement('p'); sub.textContent='You conquered the Birthday Triathlon. Final score: '+state.score+'.'; const m=document.createElement('div'); m.className='card'; m.style.minWidth='260px'; m.style.textAlign='center'; m.innerHTML='<div style="font-size:64px">🥇</div><div><b>Golden Birthday Medal</b></div><div class="footer-note">Stronger than appendicitis 💪</div>'; const banner=document.createElement('div'); banner.className='card'; banner.style.flex='1'; banner.innerHTML='<h3>Message</h3><p>Happy Birthday '+state.name+'! Today ('+state.birthday+') you absolutely smashed the virtual triathlon. Proud of you! 🎉</p>'; if(state.avatarData){ const ph=document.createElement('img'); ph.src=state.avatarData; ph.alt='avatar'; ph.style.width='140px'; ph.style.height='140px'; ph.style.objectFit='cover'; ph.style.borderRadius='50%'; ph.style.border='2px solid rgba(255,255,255,.4)'; ph.style.display='block'; ph.style.margin='8px 0'; banner.prepend(ph); } const actions=document.createElement('div'); actions.style.marginTop='10px'; actions.innerHTML='<button class="btn" id="playAgain">Play Again</button> <button class="btn secondary" id="returnMenu">Back to Menu</button>'; const medalRow=document.createElement('div'); medalRow.style.display='flex'; medalRow.style.gap='14px'; medalRow.style.flexWrap='wrap'; medalRow.append(m,banner); wrap.append(title,sub,medalRow,actions); showScene(wrap); q('#playAgain').onclick=function(){ location.reload(); }; q('#returnMenu').onclick=function(){ location.reload(); }; }
+
+// ------ Menu interactions ------
+q('#inpName').addEventListener('input',function(e){ state.name=e.target.value||'Julia'; q('#uiNamePreview').textContent = state.name; updateHUD(); });
+q('#inpDate').addEventListener('input',function(e){ state.birthday=e.target.value||'1990-08-09'; updateHUD(); });
+q('#inpDiff').addEventListener('change',function(e){ state.diff=e.target.value; });
+q('#inpAvatar').addEventListener('change',function(e){ const f=e.target.files&&e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=function(ev){ state.avatarData=ev.target.result; updateHUD(); }; r.readAsDataURL(f); });
+q('#btnStart').onclick=function(){ state.name = q('#inpName').value || 'Julia'; state.birthday = q('#inpDate').value || '1990-08-09'; state.diff = q('#inpDiff').value; state.score=0; state.lives= state.diff==='hard'? 3 : 4; updateHUD(); q('#menu').classList.add('hidden'); q('#game').classList.remove('hidden'); state.timeStart=performance.now(); startEvent(0); };
+q('#btnPractice').onclick=function(){ state.name = q('#inpName').value || 'Julia'; state.birthday = q('#inpDate').value || '1990-08-09'; state.diff = q('#inpDiff').value; state.score=0; state.lives=3; updateHUD(); q('#menu').classList.add('hidden'); q('#game').classList.remove('hidden'); state.practice=true; setEventTitle('Practice'); const idx=Math.floor(Math.random()*3); startEvent(idx); };
+(function timerLoop(){ function tick(t){ if(!state.timeStart){ requestAnimationFrame(tick); return; } if(!state.paused) setTime(t-state.timeStart); requestAnimationFrame(tick);} requestAnimationFrame(tick); })();
+updateHUD();
+</script>
+</body>
+</html>
